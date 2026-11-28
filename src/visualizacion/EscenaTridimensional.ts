@@ -1,3 +1,4 @@
+
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
@@ -13,7 +14,7 @@ export class EscenaTridimensional {
 
   private readonly generadorPMREM: THREE.PMREMGenerator;
   private readonly entornoHabitacion: RoomEnvironment;
-  private mapaEntorno: THREE.Texture | null = null;
+  private readonly objetivoEntorno: THREE.WebGLRenderTarget;
 
   constructor(opciones: EntornoVisualOpciones) {
     this.lienzo = opciones.lienzo;
@@ -24,9 +25,12 @@ export class EscenaTridimensional {
       alpha: false,
       powerPreference: 'high-performance',
     });
-    this.renderizador.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    this.renderizador.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, 2)
+    );
     this.renderizador.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderizador.toneMapping = THREE.ACESFilmaticToneMapping;
+    this.renderizador.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderizador.toneMappingExposure = 1.05;
 
     this.camara = new THREE.PerspectiveCamera(48, 1, 0.1, 100);
@@ -39,14 +43,15 @@ export class EscenaTridimensional {
     this.generadorPMREM = new THREE.PMREMGenerator(this.renderizador);
     this.entornoHabitacion = new RoomEnvironment();
 
-    this.configurarEntorno();
+    this.objetivoEntorno = this.generadorPMREM.fromScene(
+      this.entornoHabitacion,
+      0.04
+    );
+
+    this.escena.environment = this.objetivoEntorno.texture;
+
     this.configurarIluminacion();
     this.redimensionar();
-  }
-
-  private configurarEntorno(): void {
-    this.mapaEntorno = this.generadorPMREM.fromScene(this.entornoHabitacion, 0.04).texture;
-    this.escena.environment = this.mapaEntorno;
   }
 
   private configurarIluminacion(): void {
@@ -58,15 +63,21 @@ export class EscenaTridimensional {
     luzAzul.position.set(-7, -2, 5);
     this.escena.add(luzAzul);
 
-    const luzSuave = new THREE.HemisphereLight(0xddeeff, 0x080a10, 0.45);
+    const luzSuave = new THREE.HemisphereLight(
+      0xddeeff,
+      0x080a10,
+      0.45
+    );
     this.escena.add(luzSuave);
   }
 
   public redimensionar(): void {
     const ancho = window.innerWidth;
-    const alto = window.innerHeight;
-    this.camara.aspect = ancho / Math.max(alto, 1);
+    const alto = Math.max(window.innerHeight, 1);
+
+    this.camara.aspect = ancho / alto;
     this.camara.updateProjectionMatrix();
+
     this.renderizador.setSize(ancho, alto, false);
   }
 
@@ -76,9 +87,11 @@ export class EscenaTridimensional {
 
   public liberar(): void {
     this.escena.environment = null;
-    this.mapaEntorno?.dispose();
+
+    this.objetivoEntorno.dispose();
     this.generadorPMREM.dispose();
     this.entornoHabitacion.dispose();
     this.renderizador.dispose();
   }
 }
+
