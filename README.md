@@ -1,41 +1,43 @@
 # Estudio de Movimiento Corporal
 
-Primera fase: **Mundo Cromado**, una visualización generativa en Three.js con aproximadamente 1.500 esferas cromadas instanciadas, movimiento orgánico y controles en español.
+**Mundo Cromado** es una experiencia visual en Three.js con esferas metálicas instanciadas, un entorno de reflexión generado localmente e interacción opcional mediante manos detectadas desde la webcam.
 
 ## Requisitos
 
 - Node.js 20.19+ o 22.12+
 - npm
-- Navegador moderno con WebGL 2
+- Navegador moderno con WebGL 2 y acceso a cámara
+- HTTPS para cámara en despliegues; `localhost` se considera contexto seguro durante el desarrollo
 
-## Instalación y ejecución local
+## Instalación y ejecución
 
 ```bash
 npm install
 npm run dev
 ```
 
-Abre la dirección local indicada por Vite (habitualmente `http://localhost:5173`). Desde la interfaz puedes ajustar la cantidad de esferas y la intensidad del movimiento, o activar pantalla completa. El navegador requiere una acción del usuario para entrar en pantalla completa.
+Abre la dirección que muestra Vite, normalmente `http://localhost:5173`. Pulsa **Activar cámara y manos** y concede permiso para habilitar la vista previa y el seguimiento. La primera activación descarga el runtime WASM y el modelo oficial de MediaPipe desde sus CDN públicos; no requiere claves ni servicios de pago.
 
-## Compilación de producción
+Controles disponibles: cantidad de esferas, movimiento autónomo, intensidad y radio de interacción, repulsión/atracción y pantalla completa. El seguimiento procesa como máximo aproximadamente 30 cuadros por segundo y detecta hasta dos manos.
+
+## Compilación y vista previa
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## Estructura de esta fase
+## Arquitectura actual
 
-- `src/main.ts`: arranque, bucle de animación, redimensionamiento y liberación de recursos.
-- `src/visualizacion/EscenaVisual.ts`: escena Three.js, cámara, renderizador, luces y entorno local.
-- `src/simulacion-particulas/SimuladorEsferas.ts`: instancias persistentes y movimiento con velocidad, inercia y amortiguación.
-- `src/interfaz/InterfazMundoCromado.ts`: controles y pantalla completa.
-- `src/interfaz/estilos.css`: presentación adaptable.
+- `src/main.ts`: composición de módulos y bucle de renderizado.
+- `src/camara/ControladorCamara.ts`: permisos, vídeo real de `getUserMedia()` y liberación de pistas.
+- `src/seguimiento-corporal/SeguimientoManos.ts`: MediaPipe Hand Landmarker, palma, puntas, suavizado y velocidad.
+- `src/simulacion-particulas/SimuladorEsferas.ts`: una `THREE.InstancedMesh` compartida, escalas persistentes, integración amortiguada e interacción de ambas manos.
+- `src/visualizacion/EscenaVisual.ts`: escena, cámara, entorno de estudio, PMREM y liberación de recursos.
+- `src/interfaz/InterfazMundoCromado.ts` y `src/interfaz/estilos.css`: controles y vista previa reflejada.
 
-El mapa de reflexión se genera localmente con `RoomEnvironment` y `PMREMGenerator`; no se descargan imágenes de entorno ni se requieren servicios, claves o pagos.
+El entorno de reflexión usa `RoomEnvironment`, paneles de estudio y `PMREMGenerator`; no descarga HDRI. La cámara no funciona desde HTTP en una IP pública: el sitio debe servirse mediante HTTPS. MediaPipe descarga WASM y el archivo de modelo de sus URLs públicas al activar la cámara.
 
-Esta fase no incluye cámara, seguimiento corporal, MediaPipe, partículas del cuerpo, audio ni grabación. El material y la escena usan APIs de Three.js y su licencia MIT; el proyecto no distribuye recursos HDRI externos.
+## Licencias
 
-## Licencia
-
-El código del proyecto se publica bajo MIT. Three.js está publicado también bajo MIT; consulta el repositorio oficial de Three.js para sus avisos y licencia.
+El código del proyecto y Three.js se distribuyen bajo MIT. MediaPipe Tasks Vision está sujeto a sus términos y licencia publicados por Google. El modelo de mano se sirve desde el repositorio público de modelos de MediaPipe; consulta sus avisos aplicables antes de redistribuirlo localmente.
