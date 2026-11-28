@@ -7,7 +7,7 @@ export class EscenaVisual {
   readonly renderizador: THREE.WebGLRenderer;
   private readonly generadorEntorno: THREE.PMREMGenerator;
   private readonly entornoHabitacion: RoomEnvironment;
-  private readonly texturaEntorno: THREE.Texture;
+  private readonly objetivoEntorno: THREE.WebGLRenderTarget;
 
   constructor(lienzo: HTMLCanvasElement) {
     this.renderizador = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' });
@@ -21,8 +21,8 @@ export class EscenaVisual {
 
     this.generadorEntorno = new THREE.PMREMGenerator(this.renderizador);
     this.entornoHabitacion = new RoomEnvironment();
-    this.texturaEntorno = this.generadorEntorno.fromScene(this.entornoHabitacion, 0.04).texture;
-    this.escena.environment = this.texturaEntorno;
+    this.objetivoEntorno = this.generadorEntorno.fromScene(this.entornoHabitacion, 0.04);
+    this.escena.environment = this.objetivoEntorno.texture;
 
     const luzPrincipal = new THREE.DirectionalLight(0xeaf4ff, 2.4);
     luzPrincipal.position.set(4, 7, 9);
@@ -48,8 +48,11 @@ export class EscenaVisual {
 
   liberar(): void {
     this.escena.environment = null;
-    this.texturaEntorno.dispose();
+    this.objetivoEntorno.texture.dispose();
+    this.objetivoEntorno.dispose();
     this.generadorEntorno.dispose();
+    // En la versión declarada (Three.js 0.180.x), RoomEnvironment implementa
+    // dispose() y libera sus geometrías y materiales internos.
     this.entornoHabitacion.dispose();
     this.renderizador.dispose();
   }

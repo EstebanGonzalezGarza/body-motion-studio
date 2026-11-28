@@ -1,4 +1,4 @@
-import './estilos.css';
+import './interfaz/estilos.css';
 import * as THREE from 'three';
 import { EscenaVisual } from './visualizacion/EscenaVisual';
 import { SimuladorEsferas } from './simulacion-particulas/SimuladorEsferas';
