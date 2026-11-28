@@ -1,39 +1,41 @@
-# BODY MOTION STUDIO
+# Estudio de Movimiento Corporal
 
-A browser-based generative art project. The first milestone, **The Chrome World**, is a fullscreen-capable Three.js scene with instanced reflective spheres. Webcam tracking and body interaction are planned for later milestones.
+Primera fase: **Mundo Cromado**, una visualización generativa en Three.js con aproximadamente 1.500 esferas cromadas instanciadas, movimiento orgánico y controles en español.
 
-## Requirements
+## Requisitos
 
-- Node.js 20.19+ or 22.12+
+- Node.js 20.19+ o 22.12+
 - npm
-- A modern browser with WebGL support
+- Navegador moderno con WebGL 2
 
-## Run locally
+## Instalación y ejecución local
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite (normally `http://localhost:5173`). Use the on-screen controls to adjust sphere quantity and movement intensity, and select **Pantalla completa** to enter fullscreen. Fullscreen requires a user gesture and may be restricted by browser policy.
+Abre la dirección local indicada por Vite (habitualmente `http://localhost:5173`). Desde la interfaz puedes ajustar la cantidad de esferas y la intensidad del movimiento, o activar pantalla completa. El navegador requiere una acción del usuario para entrar en pantalla completa.
 
-## Production build
+## Compilación de producción
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## Technology and assets
+## Estructura de esta fase
 
-- Three.js with `InstancedMesh` and physically based materials.
-- TypeScript and Vite.
-- The reflection environment is generated locally using Three.js's `RoomEnvironment` and `PMREMGenerator`; there are no external environment images, API keys, paid services, or runtime asset downloads.
+- `src/main.ts`: arranque, bucle de animación, redimensionamiento y liberación de recursos.
+- `src/visualizacion/EscenaVisual.ts`: escena Three.js, cámara, renderizador, luces y entorno local.
+- `src/simulacion-particulas/SimuladorEsferas.ts`: instancias persistentes y movimiento con velocidad, inercia y amortiguación.
+- `src/interfaz/InterfazMundoCromado.ts`: controles y pantalla completa.
+- `src/interfaz/estilos.css`: presentación adaptable.
 
-## Architecture
+El mapa de reflexión se genera localmente con `RoomEnvironment` y `PMREMGenerator`; no se descargan imágenes de entorno ni se requieren servicios, claves o pagos.
 
-Rendering, environment/material setup, instance management, motion simulation, and UI are separate modules. Interfaces for future pose landmarks, segmentation, body-relative targets, interaction fields, and collision proxies are reserved, but webcam and MediaPipe features are not included in this milestone.
+Esta fase no incluye cámara, seguimiento corporal, MediaPipe, partículas del cuerpo, audio ni grabación. El material y la escena usan APIs de Three.js y su licencia MIT; el proyecto no distribuye recursos HDRI externos.
 
-## License
+## Licencia
 
-Project code is released under the MIT License. Three.js is also MIT-licensed. See the upstream Three.js repository for its license and notices.
+El código del proyecto se publica bajo MIT. Three.js está publicado también bajo MIT; consulta el repositorio oficial de Three.js para sus avisos y licencia.
