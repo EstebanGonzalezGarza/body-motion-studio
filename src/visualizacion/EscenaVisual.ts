@@ -48,11 +48,10 @@ export class EscenaVisual {
 
   liberar(): void {
     this.escena.environment = null;
-    this.objetivoEntorno.texture.dispose();
+    // WebGLRenderTarget.dispose() también libera su textura adjunta; no llamar
+    // a texture.dispose() por separado para evitar una liberación redundante.
     this.objetivoEntorno.dispose();
     this.generadorEntorno.dispose();
-    // En la versión declarada (Three.js 0.180.x), RoomEnvironment implementa
-    // dispose() y libera sus geometrías y materiales internos.
     this.entornoHabitacion.dispose();
     this.renderizador.dispose();
   }
