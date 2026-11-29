@@ -21,13 +21,19 @@ const interfaz = new InterfazMundoCromado(
   },
   () => void alternarCamara(),
 );
+escena.vincularVideo(interfaz.video);
 
 const camara = new ControladorCamara(interfaz.video, (mensaje) => interfaz.establecerEstado(mensaje));
 const seguimiento = new SeguimientoManos(
   interfaz.video,
   (manos) => {
     simulador.establecerManos(manos);
+    escena.establecerManos(manos);
     interfaz.establecerCantidadManos(manos.length);
+  },
+  (puntos) => {
+    simulador.establecerCuerpo(puntos);
+    escena.establecerCuerpo(puntos);
   },
   (mensaje) => interfaz.establecerEstado(mensaje),
 );
@@ -37,16 +43,19 @@ async function alternarCamara(): Promise<void> {
     seguimiento.detener();
     camara.detener();
     interfaz.establecerCamaraActiva(false);
+    escena.establecerVideoActivo(false);
     return;
   }
   try {
     await camara.activar();
     interfaz.establecerCamaraActiva(true);
+    escena.establecerVideoActivo(true);
     await seguimiento.iniciar();
   } catch (error) {
     seguimiento.detener();
     camara.detener();
     interfaz.establecerCamaraActiva(false);
+    escena.establecerVideoActivo(false);
     interfaz.establecerEstado(error instanceof Error ? error.message : 'No se pudo activar la cámara.');
   }
 }
@@ -60,7 +69,7 @@ function animar(): void {
   const dimensiones = escena.obtenerDimensionesMundo();
   simulador.establecerDimensionesMundo(dimensiones.ancho, dimensiones.alto);
   simulador.actualizar(delta, reloj.elapsedTime);
-  escena.visualizar();
+  escena.visualizar(reloj.elapsedTime);
 }
 
 const alRedimensionar = (): void => escena.redimensionar();

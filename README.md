@@ -1,6 +1,6 @@
 # Estudio de Movimiento Corporal
 
-**Mundo Cromado** es una experiencia visual en Three.js con esferas metálicas instanciadas, un entorno de reflexión generado localmente e interacción opcional mediante manos detectadas desde la webcam.
+**Mundo Cromado** es una instalación interactiva en Three.js: la imagen en vivo y el esqueleto corporal se integran en el mismo espacio 3D que un campo de esferas cromadas con colisiones. La cámara y el seguimiento son opcionales; el panel de controles permanece oculto hasta abrir los ajustes.
 
 ## Requisitos
 
@@ -16,9 +16,9 @@ npm install
 npm run dev
 ```
 
-Abre la dirección que muestra Vite, normalmente `http://localhost:5173`. Pulsa **Activar cámara y manos** y concede permiso para habilitar la vista previa y el seguimiento. La primera activación descarga el runtime WASM y el modelo oficial de MediaPipe desde sus CDN públicos; no requiere claves ni servicios de pago.
+Abre la dirección que muestra Vite, normalmente `http://localhost:5173`. Abre los ajustes con el botón flotante, pulsa **Activar cámara y seguimiento** y concede permiso. El vídeo se compone detrás de las esferas y muestra el esqueleto corporal y los puntos de seguimiento en la escena; no hay una ventana de cámara separada. La primera activación descarga el runtime WASM y los modelos oficiales de manos y pose de MediaPipe desde sus CDN públicos; no requiere claves ni servicios de pago.
 
-Controles disponibles: cantidad de esferas, movimiento autónomo, intensidad y radio de interacción, repulsión/atracción y pantalla completa. El seguimiento procesa como máximo aproximadamente 30 cuadros por segundo y detecta hasta dos manos.
+Los ajustes controlan la cantidad de esferas, el movimiento autónomo, la intensidad y el radio de interacción, la repulsión/atracción y la pantalla completa. Pulsa Escape o el botón de cerrar para volver a la escena. El seguimiento detecta hasta dos manos y una pose corporal; sus movimientos impulsan las esferas. Las esferas colisionan en 3D y transfieren impulso mediante una cuadrícula espacial.
 
 ## Compilación y vista previa
 
@@ -27,17 +27,17 @@ npm run build
 npm run preview
 ```
 
-## Arquitectura actual
+## Arquitectura
 
 - `src/main.ts`: composición de módulos y bucle de renderizado.
 - `src/camara/ControladorCamara.ts`: permisos, vídeo real de `getUserMedia()` y liberación de pistas.
-- `src/seguimiento-corporal/SeguimientoManos.ts`: MediaPipe Hand Landmarker, palma, puntas, suavizado y velocidad.
-- `src/simulacion-particulas/SimuladorEsferas.ts`: una `THREE.InstancedMesh` compartida, escalas persistentes, integración amortiguada e interacción de ambas manos.
-- `src/visualizacion/EscenaVisual.ts`: escena, cámara, entorno de estudio, PMREM y liberación de recursos.
-- `src/interfaz/InterfazMundoCromado.ts` y `src/interfaz/estilos.css`: controles y vista previa reflejada.
+- `src/seguimiento-corporal/SeguimientoManos.ts`: MediaPipe Hand y Pose Landmarkers, puntos reflejados, suavizado ligero y velocidades.
+- `src/simulacion-particulas/SimuladorEsferas.ts`: `THREE.InstancedMesh`, fuerzas de manos y cuerpo, integración amortiguada y colisiones esféricas con transferencia de impulso.
+- `src/visualizacion/EscenaVisual.ts`: cámara, vídeo y esqueletos compuestos en la escena, entorno de estudio PMREM e iluminación móvil.
+- `src/interfaz/InterfazMundoCromado.ts` y `src/interfaz/estilos.css`: ajustes ocultos de inicio, accesibles desde el botón flotante.
 
-El entorno de reflexión usa `RoomEnvironment`, paneles de estudio y `PMREMGenerator`; no descarga HDRI. La cámara no funciona desde HTTP en una IP pública: el sitio debe servirse mediante HTTPS. MediaPipe descarga WASM y el archivo de modelo de sus URLs públicas al activar la cámara.
+El entorno de reflexión usa `RoomEnvironment`, paneles de estudio y `PMREMGenerator`; no descarga HDRI. La cámara no funciona desde HTTP en una IP pública: el sitio debe servirse mediante HTTPS. MediaPipe descarga WASM y los modelos de manos y pose desde sus URLs públicas al activar la cámara.
 
 ## Licencias
 
-El código del proyecto y Three.js se distribuyen bajo MIT. MediaPipe Tasks Vision está sujeto a sus términos y licencia publicados por Google. El modelo de mano se sirve desde el repositorio público de modelos de MediaPipe; consulta sus avisos aplicables antes de redistribuirlo localmente.
+El código del proyecto y Three.js se distribuyen bajo MIT. MediaPipe Tasks Vision está sujeto a sus términos y licencia publicados por Google. Los modelos de mano y pose se sirven desde el repositorio público de modelos de MediaPipe; consulta sus avisos aplicables antes de redistribuirlos localmente.

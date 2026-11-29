@@ -9,6 +9,8 @@ export interface ConfiguracionInterfaz {
 export class InterfazMundoCromado {
   readonly video = document.createElement('video');
   private readonly contenedor = document.createElement('section');
+  private readonly botonAjustes = document.createElement('button');
+  private readonly botonCerrar = document.createElement('button');
   private readonly controlCantidad = document.createElement('input');
   private readonly controlMovimiento = document.createElement('input');
   private readonly controlInteraccion = document.createElement('input');
@@ -27,18 +29,30 @@ export class InterfazMundoCromado {
   ) {
     this.alCambiar = alCambiar;
     this.contenedor.className = 'panel-mundo';
+    this.contenedor.hidden = true;
     this.contenedor.innerHTML = '<header class="encabezado"><span class="marca">ESTUDIO DE MOVIMIENTO CORPORAL</span><h1>Mundo Cromado</h1><p>Un paisaje de reflejos en movimiento</p></header>';
+    this.video.className = 'fuente-camara';
+    this.video.setAttribute('aria-label', 'Fuente de vídeo integrada en la escena 3D');
+    this.video.setAttribute('aria-hidden', 'true');
+    document.body.append(this.video);
 
-    const vista = document.createElement('div');
-    vista.className = 'vista-camara';
-    this.video.className = 'video-camara';
-    this.video.setAttribute('aria-label', 'Vista previa en vivo de la cámara');
-    this.video.hidden = true;
-    vista.append(this.video);
+    this.botonAjustes.type = 'button';
+    this.botonAjustes.className = 'boton-ajustes';
+    this.botonAjustes.setAttribute('aria-label', 'Abrir ajustes');
+    this.botonAjustes.setAttribute('aria-expanded', 'false');
+    this.botonAjustes.setAttribute('aria-controls', 'ajustes-mundo');
+    this.botonAjustes.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6m4 0h6M4 12h2m4 0h10M4 17h8m4 0h4"/><circle cx="12" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="17" r="2"/></svg>';
+
+    this.contenedor.id = 'ajustes-mundo';
+    this.botonCerrar.type = 'button';
+    this.botonCerrar.className = 'boton-cerrar';
+    this.botonCerrar.setAttribute('aria-label', 'Cerrar ajustes');
+    this.botonCerrar.textContent = '×';
+    this.contenedor.querySelector('.encabezado')?.append(this.botonCerrar);
 
     this.botonCamara.type = 'button';
     this.botonCamara.className = 'boton-camara';
-    this.botonCamara.textContent = 'Activar cámara y manos';
+    this.botonCamara.textContent = 'Activar cámara y seguimiento';
     this.estado.className = 'estado-seguimiento';
     this.estado.textContent = 'Cámara desactivada';
     this.conteoManos.className = 'conteo-manos';
@@ -60,16 +74,19 @@ export class InterfazMundoCromado {
     this.botonPantalla.type = 'button';
     this.botonPantalla.className = 'boton-pantalla';
     this.botonPantalla.textContent = 'Pantalla completa';
-    this.contenedor.append(vista, this.botonCamara, this.estado, this.conteoManos, filaCantidad, filaMovimiento, filaInteraccion, filaRadio, filaModo, this.botonPantalla);
-    document.body.append(this.contenedor);
+    this.contenedor.append(this.botonCamara, this.estado, this.conteoManos, filaCantidad, filaMovimiento, filaInteraccion, filaRadio, filaModo, this.botonPantalla);
+    document.body.append(this.botonAjustes, this.contenedor);
 
     for (const control of [this.controlCantidad, this.controlMovimiento, this.controlInteraccion, this.controlRadio]) {
       control.addEventListener('input', this.publicarCambio);
     }
     this.selectorModo.addEventListener('change', this.publicarCambio);
     this.botonCamara.addEventListener('click', this.alternarCamara);
+    this.botonAjustes.addEventListener('click', this.alternarAjustes);
+    this.botonCerrar.addEventListener('click', this.cerrarAjustes);
     this.botonPantalla.addEventListener('click', () => void this.alternarPantalla());
     document.addEventListener('fullscreenchange', this.actualizarBotonPantalla);
+    document.addEventListener('keydown', this.cerrarConEscape);
   }
 
   private crearControl(etiqueta: string, control: HTMLInputElement, minimo: string, maximo: string, paso: string, valor: string): HTMLLabelElement {
@@ -84,7 +101,7 @@ export class InterfazMundoCromado {
     control.value = valor;
     control.setAttribute('aria-label', etiqueta);
     control.dataset.etiqueta = etiqueta;
-    control.dataset.porcentaje = String(maximo === '200' || maximo === '45' || maximo === '3000');
+    control.dataset.porcentaje = String(maximo === '200' || maximo === '45');
     fila.append(texto, control);
     control.addEventListener('input', () => {
       const sufijo = control.dataset.porcentaje === 'true' ? '%' : '';
@@ -105,6 +122,23 @@ export class InterfazMundoCromado {
 
   private readonly alternarCamara = (): void => this.alAlternarCamara();
 
+  private readonly alternarAjustes = (): void => {
+    const abierto = this.contenedor.hidden;
+    this.contenedor.hidden = !abierto;
+    this.botonAjustes.setAttribute('aria-expanded', String(abierto));
+    if (abierto) this.botonCerrar.focus();
+  };
+
+  private readonly cerrarAjustes = (): void => {
+    this.contenedor.hidden = true;
+    this.botonAjustes.setAttribute('aria-expanded', 'false');
+    this.botonAjustes.focus();
+  };
+
+  private readonly cerrarConEscape = (evento: KeyboardEvent): void => {
+    if (evento.key === 'Escape' && !this.contenedor.hidden) this.cerrarAjustes();
+  };
+
   establecerEstado(mensaje: string): void {
     this.estado.textContent = mensaje;
   }
@@ -114,8 +148,8 @@ export class InterfazMundoCromado {
   }
 
   establecerCamaraActiva(activa: boolean): void {
-    this.video.hidden = !activa;
-    this.botonCamara.textContent = activa ? 'Desactivar cámara' : 'Activar cámara y manos';
+    this.video.classList.toggle('activa', activa);
+    this.botonCamara.textContent = activa ? 'Desactivar cámara' : 'Activar cámara y seguimiento';
     this.botonCamara.classList.toggle('activa', activa);
   }
 
@@ -134,7 +168,12 @@ export class InterfazMundoCromado {
 
   liberar(): void {
     document.removeEventListener('fullscreenchange', this.actualizarBotonPantalla);
+    document.removeEventListener('keydown', this.cerrarConEscape);
     this.botonCamara.removeEventListener('click', this.alternarCamara);
+    this.botonAjustes.removeEventListener('click', this.alternarAjustes);
+    this.botonCerrar.removeEventListener('click', this.cerrarAjustes);
+    this.video.remove();
+    this.botonAjustes.remove();
     this.contenedor.remove();
   }
 }
