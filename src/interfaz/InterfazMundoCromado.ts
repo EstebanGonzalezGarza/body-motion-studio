@@ -84,7 +84,7 @@ export class InterfazMundoCromado {
     control.value = valor;
     control.setAttribute('aria-label', etiqueta);
     control.dataset.etiqueta = etiqueta;
-    control.dataset.porcentaje = maximo === '200' || maximo === '45' || maximo === '3000';
+    control.dataset.porcentaje = String(maximo === '200' || maximo === '45' || maximo === '3000');
     fila.append(texto, control);
     control.addEventListener('input', () => {
       const sufijo = control.dataset.porcentaje === 'true' ? '%' : '';
