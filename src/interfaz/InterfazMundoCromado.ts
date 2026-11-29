@@ -17,6 +17,8 @@ export class InterfazMundoCromado {
   private readonly controlRadio = document.createElement('input');
   private readonly selectorModo = document.createElement('select');
   private readonly botonCamara = document.createElement('button');
+  private readonly botonCamaraFlotante = document.createElement('button');
+  private readonly estadoFlotante = document.createElement('p');
   private readonly botonPantalla = document.createElement('button');
   private readonly estado = document.createElement('p');
   private readonly conteoManos = document.createElement('span');
@@ -53,12 +55,17 @@ export class InterfazMundoCromado {
     this.botonCamara.type = 'button';
     this.botonCamara.className = 'boton-camara';
     this.botonCamara.textContent = 'Activar cámara y seguimiento';
+    this.botonCamaraFlotante.type = 'button';
+    this.botonCamaraFlotante.className = 'boton-camara-flotante';
+    this.botonCamaraFlotante.textContent = 'Activar cámara';
+    this.estadoFlotante.className = 'estado-camara-flotante';
+    this.estadoFlotante.textContent = '';
     this.estado.className = 'estado-seguimiento';
     this.estado.textContent = 'Cámara desactivada';
     this.conteoManos.className = 'conteo-manos';
     this.conteoManos.textContent = 'Manos detectadas: 0';
 
-    const filaCantidad = this.crearControl('Cantidad de esferas', this.controlCantidad, '500', '3000', '100', String(configuracion.cantidadEsferas));
+    const filaCantidad = this.crearControl('Cantidad de esferas', this.controlCantidad, '8', '36', '1', String(configuracion.cantidadEsferas));
     const filaMovimiento = this.crearControl('Movimiento autónomo', this.controlMovimiento, '0', '200', '5', String(Math.round(configuracion.intensidadMovimiento * 100)));
     const filaInteraccion = this.crearControl('Intensidad de interacción', this.controlInteraccion, '0', '200', '5', String(Math.round(configuracion.intensidadInteraccion * 100)));
     const filaRadio = this.crearControl('Radio de influencia', this.controlRadio, '6', '45', '1', String(Math.round(configuracion.radioInfluencia * 100)));
@@ -75,13 +82,14 @@ export class InterfazMundoCromado {
     this.botonPantalla.className = 'boton-pantalla';
     this.botonPantalla.textContent = 'Pantalla completa';
     this.contenedor.append(this.botonCamara, this.estado, this.conteoManos, filaCantidad, filaMovimiento, filaInteraccion, filaRadio, filaModo, this.botonPantalla);
-    document.body.append(this.botonAjustes, this.contenedor);
+    document.body.append(this.botonAjustes, this.botonCamaraFlotante, this.estadoFlotante, this.contenedor);
 
     for (const control of [this.controlCantidad, this.controlMovimiento, this.controlInteraccion, this.controlRadio]) {
       control.addEventListener('input', this.publicarCambio);
     }
     this.selectorModo.addEventListener('change', this.publicarCambio);
     this.botonCamara.addEventListener('click', this.alternarCamara);
+    this.botonCamaraFlotante.addEventListener('click', this.alternarCamara);
     this.botonAjustes.addEventListener('click', this.alternarAjustes);
     this.botonCerrar.addEventListener('click', this.cerrarAjustes);
     this.botonPantalla.addEventListener('click', () => void this.alternarPantalla());
@@ -141,6 +149,8 @@ export class InterfazMundoCromado {
 
   establecerEstado(mensaje: string): void {
     this.estado.textContent = mensaje;
+    this.estadoFlotante.textContent = mensaje;
+    this.estadoFlotante.classList.toggle('visible', mensaje !== 'Cámara desactivada');
   }
 
   establecerCantidadManos(cantidad: number): void {
@@ -151,6 +161,8 @@ export class InterfazMundoCromado {
     this.video.classList.toggle('activa', activa);
     this.botonCamara.textContent = activa ? 'Desactivar cámara' : 'Activar cámara y seguimiento';
     this.botonCamara.classList.toggle('activa', activa);
+    this.botonCamaraFlotante.textContent = activa ? 'Desactivar cámara' : 'Activar cámara';
+    this.botonCamaraFlotante.classList.toggle('activa', activa);
   }
 
   private readonly actualizarBotonPantalla = (): void => {
@@ -170,9 +182,12 @@ export class InterfazMundoCromado {
     document.removeEventListener('fullscreenchange', this.actualizarBotonPantalla);
     document.removeEventListener('keydown', this.cerrarConEscape);
     this.botonCamara.removeEventListener('click', this.alternarCamara);
+    this.botonCamaraFlotante.removeEventListener('click', this.alternarCamara);
     this.botonAjustes.removeEventListener('click', this.alternarAjustes);
     this.botonCerrar.removeEventListener('click', this.cerrarAjustes);
     this.video.remove();
+    this.botonCamaraFlotante.remove();
+    this.estadoFlotante.remove();
     this.botonAjustes.remove();
     this.contenedor.remove();
   }

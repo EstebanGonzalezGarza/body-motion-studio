@@ -102,7 +102,7 @@ export class SeguimientoManos {
     if (!this.activo || !this.detector) return;
     this.cuadroAnimacion = requestAnimationFrame(this.procesarCuadro);
     if (this.video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || this.video.currentTime === this.ultimoTiempoVideo) return;
-    if (tiempo - this.ultimaInferencia < 28) return;
+    if (tiempo - this.ultimaInferencia < 30) return;
 
     this.ultimaInferencia = tiempo;
     this.ultimoTiempoVideo = this.video.currentTime;
@@ -112,7 +112,7 @@ export class SeguimientoManos {
 
     try {
       const resultado = this.detector.detectForVideo(this.video, marca);
-      if (marca - this.ultimaInferenciaPose >= 45) {
+      if (marca - this.ultimaInferenciaPose >= 90) {
         const resultadoPose = this.detectorPose?.detectForVideo(this.video, marca);
         this.ultimaInferenciaPose = marca;
         this.puntosPose = resultadoPose?.landmarks[0]?.map((punto) => ({
@@ -157,13 +157,13 @@ export class SeguimientoManos {
             puntos: [],
           };
         } else {
-          const suavizado = 1 - Math.exp(-32 * delta);
+          const suavizado = 1 - Math.exp(-80 * delta);
           const nuevoX = registro.x + (x - registro.x) * suavizado;
           const nuevoY = registro.y + (y - registro.y) * suavizado;
           const velocidadBrutaX = (nuevoX - registro.x) / delta;
           const velocidadBrutaY = (nuevoY - registro.y) / delta;
-          registro.velocidadX += (velocidadBrutaX - registro.velocidadX) * 0.68;
-          registro.velocidadY += (velocidadBrutaY - registro.velocidadY) * 0.68;
+          registro.velocidadX += (velocidadBrutaX - registro.velocidadX) * 0.78;
+          registro.velocidadY += (velocidadBrutaY - registro.velocidadY) * 0.78;
           registro.anteriorX = registro.x;
           registro.anteriorY = registro.y;
           registro.x = nuevoX;

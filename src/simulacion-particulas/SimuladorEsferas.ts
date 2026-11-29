@@ -29,7 +29,6 @@ interface EsferaPersistente {
   fase: number;
   velocidadFase: number;
   escala: number;
-  profundidad: number;
 }
 
 interface ManoInterna {
@@ -64,35 +63,27 @@ export class SimuladorEsferas {
   private readonly matriz = new THREE.Matrix4();
   private readonly rotacion = new THREE.Quaternion();
   private readonly escalaVector = new THREE.Vector3();
-  private readonly colorInstancia = new THREE.Color();
   private anchoMundo = 24;
   private altoMundo = 14;
-  private readonly tamanoCelda = 2.4;
-  private readonly cabezasCeldas = new Int32Array(8192);
-  private readonly siguienteEsfera = new Int32Array(3000);
-  private celdasX = 1;
-  private celdasY = 1;
-  private celdasZ = 1;
   private semilla = 0x5f3759df;
 
-  constructor(cantidad = 1500, intensidad = 0.7) {
-    this.cantidad = THREE.MathUtils.clamp(Math.round(cantidad), 500, 3000);
+  constructor(cantidad = 10, intensidad = 0.7) {
+    this.cantidad = THREE.MathUtils.clamp(Math.round(cantidad), 8, 36);
     this.intensidad = intensidad;
-    const geometria = new THREE.SphereGeometry(1, 18, 14);
+    const geometria = new THREE.SphereGeometry(1, 40, 32);
     const material = new THREE.MeshPhysicalMaterial({
-      color: 0xe9f0f5,
+      color: 0xe7edf2,
       metalness: 1,
-      roughness: 0.11,
-      envMapIntensity: 2.6,
-      clearcoat: 0.22,
-      clearcoatRoughness: 0.1,
-      emissive: 0x06121b,
-      emissiveIntensity: 0.12,
+      roughness: 0.018,
+      envMapIntensity: 2.2,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.02,
+      ior: 1.12,
     });
-    this.malla = new THREE.InstancedMesh(geometria, material, 3000);
+    this.malla = new THREE.InstancedMesh(geometria, material, 36);
     this.malla.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.malla.frustumCulled = false;
-    this.malla.name = 'Esferas cromadas persistentes';
+    this.malla.name = 'Esferas de espejo cromado';
     this.generarPoblacion();
     this.actualizarMatrices();
   }
@@ -110,45 +101,50 @@ export class SimuladorEsferas {
   }
 
   private generarPoblacion(): void {
-    for (let indice = 0; indice < 3000; indice += 1) {
-      const angulo = this.aleatorio() * Math.PI * 2;
-      const radio = Math.sqrt(this.aleatorio()) * 0.48;
-      const profundidad = (this.aleatorio() - 0.5) * 14;
+    const anguloDorado = Math.PI * (3 - Math.sqrt(5));
+    for (let indice = 0; indice < 36; indice += 1) {
+      const radioDisposicion = Math.sqrt((indice + 0.5) / 36);
+      const angulo = indice * anguloDorado;
+      const escala = indice === 0
+        ? 1.15
+        : this.aleatorio() < 0.1
+          ? 0.78 + this.aleatorio() * 0.18
+          : 0.48 + this.aleatorio() * 0.26;
       const posicion = new THREE.Vector3(
-        Math.cos(angulo) * radio * this.anchoMundo,
-        Math.sin(angulo) * radio * this.altoMundo * 1.5,
-        profundidad,
+        Math.cos(angulo) * radioDisposicion * this.anchoMundo * 0.39,
+        Math.sin(angulo) * radioDisposicion * this.altoMundo * 0.32,
+        0.55 + (this.aleatorio() - 0.5) * 1.2,
       );
-      const forma = this.aleatorio();
-      let escala: number;
-      if (forma < 0.006) escala = 0.82 + this.aleatorio() * 0.6;
-      else if (forma < 0.06) escala = 0.38 + this.aleatorio() * 0.4;
-      else escala = 0.11 + Math.pow(this.aleatorio(), 1.8) * 0.38;
-
       this.esferas.push({
         posicion,
         velocidad: new THREE.Vector3((this.aleatorio() - 0.5) * 0.12, (this.aleatorio() - 0.5) * 0.12, (this.aleatorio() - 0.5) * 0.08),
         fase: this.aleatorio() * Math.PI * 2,
-        velocidadFase: 0.22 + this.aleatorio() * 0.72,
+        velocidadFase: 0.18 + this.aleatorio() * 0.3,
         escala,
-        profundidad: profundidad / 14 + 0.5,
       });
-      this.colorInstancia.setHSL(0.56 + this.aleatorio() * 0.09, 0.12 + this.aleatorio() * 0.2, 0.76 + this.aleatorio() * 0.16);
-      this.malla.setColorAt(indice, this.colorInstancia);
     }
     this.malla.count = this.cantidad;
   }
 
   establecerDimensionesMundo(ancho: number, alto: number): void {
-    this.anchoMundo = ancho;
-    this.altoMundo = alto;
-    this.celdasX = Math.ceil(ancho * 1.14 / this.tamanoCelda);
-    this.celdasY = Math.ceil(alto * 1.36 / this.tamanoCelda);
-    this.celdasZ = Math.ceil(19 / this.tamanoCelda);
+    const anchoSeguro = Math.max(ancho, 1);
+    const altoSeguro = Math.max(alto, 1);
+    const escalaX = anchoSeguro / this.anchoMundo;
+    const escalaY = altoSeguro / this.altoMundo;
+    if (escalaX === 1 && escalaY === 1) return;
+
+    this.anchoMundo = anchoSeguro;
+    this.altoMundo = altoSeguro;
+    for (const esfera of this.esferas) {
+      esfera.posicion.x *= escalaX;
+      esfera.posicion.y *= escalaY;
+      esfera.velocidad.x *= escalaX;
+      esfera.velocidad.y *= escalaY;
+    }
   }
 
   establecerCantidad(cantidad: number): void {
-    this.cantidad = THREE.MathUtils.clamp(Math.round(cantidad), 500, 3000);
+    this.cantidad = THREE.MathUtils.clamp(Math.round(cantidad), 8, 36);
     this.malla.count = this.cantidad;
     this.malla.instanceMatrix.needsUpdate = true;
   }
@@ -180,7 +176,7 @@ export class SimuladorEsferas {
       destino.velocidadY = origen.velocidadY;
       destino.confianza = origen.confianza;
       destino.puntas.length = 0;
-      for (const punta of origen.puntas) destino.puntas.push({ x: punta.x, y: punta.y });
+      for (const punta of origen.puntas) destino.puntas.push(punta);
     }
     this.puntosCuerpo.length = 0;
   }
@@ -203,11 +199,12 @@ export class SimuladorEsferas {
   actualizar(delta: number, tiempo: number): void {
     const paso = Math.min(delta, 0.05);
     const radioBase = this.radioInfluencia * this.altoMundo;
-    const pasos = Math.max(1, Math.ceil(paso / (1 / 60)));
+    const pasos = Math.max(1, Math.ceil(paso / (1 / 120)));
     const deltaPaso = paso / pasos;
 
     for (let subpaso = 0; subpaso < pasos; subpaso += 1) {
       this.integrarEsferas(deltaPaso, tiempo + subpaso * deltaPaso, radioBase);
+      this.resolverColisiones();
       this.resolverColisiones();
     }
 
@@ -216,15 +213,15 @@ export class SimuladorEsferas {
 
   private integrarEsferas(paso: number, tiempo: number, radioBase: number): void {
     const direccion = this.modoInteraccion === 'repulsion' ? 1 : -1;
-    const limiteX = this.anchoMundo * 0.57;
-    const limiteY = this.altoMundo * 0.68;
+    const limiteX = this.anchoMundo * 0.48;
+    const limiteY = this.altoMundo * 0.43;
 
     for (let indice = 0; indice < this.cantidad; indice += 1) {
       const esfera = this.esferas[indice];
       const fase = tiempo * esfera.velocidadFase + esfera.fase;
-      let fuerzaX = Math.sin(fase + esfera.posicion.y * 0.14) * 0.32 * this.intensidad;
-      let fuerzaY = Math.cos(fase * 0.73 + esfera.posicion.x * 0.11) * 0.38 * this.intensidad;
-      let fuerzaZ = Math.sin(fase * 0.47 + esfera.posicion.z * 0.18) * 0.16 * this.intensidad;
+      let fuerzaX = Math.sin(fase + esfera.posicion.y * 0.14) * 0.08 * this.intensidad;
+      let fuerzaY = Math.cos(fase * 0.73 + esfera.posicion.x * 0.11) * 0.1 * this.intensidad;
+      let fuerzaZ = Math.sin(fase * 0.47 + esfera.posicion.z * 0.18) * 0.035 * this.intensidad;
 
       for (const mano of this.manos) {
         if (!mano.activa || mano.confianza < 0.12) continue;
@@ -256,13 +253,13 @@ export class SimuladorEsferas {
         }
         if (pesoCercano === 0 || radioBase <= 0) continue;
         const peso = pesoCercano * mano.confianza * this.intensidadInteraccion;
-        const magnitud = (7 + rapidez * 2.1) * peso * direccion;
+        const magnitud = (30 + rapidez * 4.6) * peso * direccion;
         const magnitudNormal = Math.hypot(dxCercano, dyCercano);
         const normalX = magnitudNormal > 0.0001 ? dxCercano / magnitudNormal : 0;
         const normalY = magnitudNormal > 0.0001 ? dyCercano / magnitudNormal : 0;
-        fuerzaX += normalX * magnitud + impulsoX * rapidez * peso * 1.4;
-        fuerzaY += normalY * magnitud + impulsoY * rapidez * peso * 1.4;
-        fuerzaZ += (0.6 + rapidez * 0.22) * peso * direccion;
+        fuerzaX += normalX * magnitud + impulsoX * rapidez * peso * 3;
+        fuerzaY += normalY * magnitud + impulsoY * rapidez * peso * 3;
+        fuerzaZ += (0.8 + rapidez * 0.24) * peso * direccion;
       }
 
       for (const punto of this.puntosCuerpo) {
@@ -272,63 +269,34 @@ export class SimuladorEsferas {
         const radio = radioBase * punto.radio;
         if (distancia >= radio || radio <= 0) continue;
         const peso = (1 - distancia / radio) ** 2 * punto.confianza * this.intensidadInteraccion;
-        const magnitud = 3.8 * peso * direccion;
+        const magnitud = 9 * peso * direccion;
         fuerzaX += (distancia > 0.0001 ? dx / distancia : 0) * magnitud;
         fuerzaY += (distancia > 0.0001 ? dy / distancia : 0) * magnitud;
-        fuerzaZ += 0.28 * peso * direccion;
+        fuerzaZ += 0.55 * peso * direccion;
       }
 
       esfera.velocidad.x += fuerzaX * paso;
       esfera.velocidad.y += fuerzaY * paso;
       esfera.velocidad.z += fuerzaZ * paso;
       esfera.velocidad.multiplyScalar(Math.exp(-0.42 * paso));
-      esfera.velocidad.clampLength(0, 11);
+      esfera.velocidad.clampLength(0, 18);
       esfera.posicion.addScaledVector(esfera.velocidad, paso);
 
-      if (esfera.posicion.x > limiteX || esfera.posicion.x < -limiteX) esfera.velocidad.x *= -0.82;
-      if (esfera.posicion.y > limiteY || esfera.posicion.y < -limiteY) esfera.velocidad.y *= -0.82;
-      esfera.posicion.x = THREE.MathUtils.clamp(esfera.posicion.x, -limiteX, limiteX);
-      esfera.posicion.y = THREE.MathUtils.clamp(esfera.posicion.y, -limiteY, limiteY);
-      esfera.posicion.z = THREE.MathUtils.clamp(esfera.posicion.z, -10, 9);
+      const bordeX = limiteX - esfera.escala;
+      const bordeY = limiteY - esfera.escala;
+      if (esfera.posicion.x > bordeX || esfera.posicion.x < -bordeX) esfera.velocidad.x *= -0.88;
+      if (esfera.posicion.y > bordeY || esfera.posicion.y < -bordeY) esfera.velocidad.y *= -0.88;
+      esfera.posicion.x = THREE.MathUtils.clamp(esfera.posicion.x, -bordeX, bordeX);
+      esfera.posicion.y = THREE.MathUtils.clamp(esfera.posicion.y, -bordeY, bordeY);
+      esfera.posicion.z = THREE.MathUtils.clamp(esfera.posicion.z, -0.4, 2.4);
     }
   }
 
   private resolverColisiones(): void {
-    const maxX = this.anchoMundo * 0.57;
-    const maxY = this.altoMundo * 0.68;
-    const minZ = -10;
-    const celdasTotales = this.celdasX * this.celdasY * this.celdasZ;
-    this.cabezasCeldas.fill(-1, 0, celdasTotales);
-
-    for (let indice = 0; indice < this.cantidad; indice += 1) {
-      const posicion = this.esferas[indice].posicion;
-      const x = THREE.MathUtils.clamp(Math.floor((posicion.x + maxX) / this.tamanoCelda), 0, this.celdasX - 1);
-      const y = THREE.MathUtils.clamp(Math.floor((posicion.y + maxY) / this.tamanoCelda), 0, this.celdasY - 1);
-      const z = THREE.MathUtils.clamp(Math.floor((posicion.z - minZ) / this.tamanoCelda), 0, this.celdasZ - 1);
-      const celda = x + this.celdasX * (y + this.celdasY * z);
-      this.siguienteEsfera[indice] = this.cabezasCeldas[celda];
-      this.cabezasCeldas[celda] = indice;
-    }
-
-    const rangoX = Math.ceil(4.4 / this.tamanoCelda);
-    const rangoY = rangoX;
-    const rangoZ = rangoX;
     for (let indice = 0; indice < this.cantidad; indice += 1) {
       const esferaA = this.esferas[indice];
-      const celdaX = THREE.MathUtils.clamp(Math.floor((esferaA.posicion.x + maxX) / this.tamanoCelda), 0, this.celdasX - 1);
-      const celdaY = THREE.MathUtils.clamp(Math.floor((esferaA.posicion.y + maxY) / this.tamanoCelda), 0, this.celdasY - 1);
-      const celdaZ = THREE.MathUtils.clamp(Math.floor((esferaA.posicion.z - minZ) / this.tamanoCelda), 0, this.celdasZ - 1);
-
-      for (let z = Math.max(0, celdaZ - rangoZ); z <= Math.min(this.celdasZ - 1, celdaZ + rangoZ); z += 1) {
-        for (let y = Math.max(0, celdaY - rangoY); y <= Math.min(this.celdasY - 1, celdaY + rangoY); y += 1) {
-          for (let x = Math.max(0, celdaX - rangoX); x <= Math.min(this.celdasX - 1, celdaX + rangoX); x += 1) {
-            const celda = x + this.celdasX * (y + this.celdasY * z);
-            for (let siguiente = this.cabezasCeldas[celda]; siguiente !== -1; siguiente = this.siguienteEsfera[siguiente]) {
-              if (siguiente <= indice) continue;
-              this.resolverPar(esferaA, this.esferas[siguiente]);
-            }
-          }
-        }
+      for (let siguiente = indice + 1; siguiente < this.cantidad; siguiente += 1) {
+        this.resolverPar(esferaA, this.esferas[siguiente]);
       }
     }
   }
@@ -337,9 +305,7 @@ export class SimuladorEsferas {
     const dx = esferaB.posicion.x - esferaA.posicion.x;
     const dy = esferaB.posicion.y - esferaA.posicion.y;
     const dz = esferaB.posicion.z - esferaA.posicion.z;
-    const escalaA = esferaA.escala * THREE.MathUtils.lerp(0.82, 1.18, 1 - esferaA.profundidad);
-    const escalaB = esferaB.escala * THREE.MathUtils.lerp(0.82, 1.18, 1 - esferaB.profundidad);
-    const radio = escalaA + escalaB;
+    const radio = esferaA.escala + esferaB.escala;
     const distanciaCuadrada = dx * dx + dy * dy + dz * dz;
     if (distanciaCuadrada >= radio * radio) return;
 
@@ -347,13 +313,12 @@ export class SimuladorEsferas {
     const normalX = distancia > 0.0001 ? dx / distancia : 1;
     const normalY = distancia > 0.0001 ? dy / distancia : 0;
     const normalZ = distancia > 0.0001 ? dz / distancia : 0;
-    const masaA = Math.max(escalaA * escalaA * escalaA, 0.0005);
-    const masaB = Math.max(escalaB * escalaB * escalaB, 0.0005);
+    const masaA = Math.max(esferaA.escala ** 3, 0.0005);
+    const masaB = Math.max(esferaB.escala ** 3, 0.0005);
     const inversaA = 1 / masaA;
     const inversaB = 1 / masaB;
     const sumaInversas = inversaA + inversaB;
-    const solapamiento = (radio - distancia) * 0.82;
-    const correccion = solapamiento / sumaInversas;
+    const correccion = (radio - distancia) * 0.82 / sumaInversas;
     esferaA.posicion.x -= normalX * correccion * inversaA;
     esferaA.posicion.y -= normalY * correccion * inversaA;
     esferaA.posicion.z -= normalZ * correccion * inversaA;
@@ -365,7 +330,7 @@ export class SimuladorEsferas {
       + (esferaB.velocidad.y - esferaA.velocidad.y) * normalY
       + (esferaB.velocidad.z - esferaA.velocidad.z) * normalZ;
     if (velocidadRelativa >= 0) return;
-    const impulso = -(1 + 0.9) * velocidadRelativa / sumaInversas;
+    const impulso = -(1 + 0.92) * velocidadRelativa / sumaInversas;
     esferaA.velocidad.x -= impulso * normalX * inversaA;
     esferaA.velocidad.y -= impulso * normalY * inversaA;
     esferaA.velocidad.z -= impulso * normalZ * inversaA;
@@ -379,8 +344,7 @@ export class SimuladorEsferas {
     const escalaVector = this.escalaVector;
     for (let indice = 0; indice < this.cantidad; indice += 1) {
       const esfera = this.esferas[indice];
-      const escalaProfundidad = THREE.MathUtils.lerp(0.82, 1.18, 1 - esfera.profundidad);
-      escalaVector.setScalar(esfera.escala * escalaProfundidad);
+      escalaVector.setScalar(esfera.escala);
       rotacion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, esfera.fase * 0.08);
       this.matriz.compose(esfera.posicion, rotacion, escalaVector);
       this.malla.setMatrixAt(indice, this.matriz);

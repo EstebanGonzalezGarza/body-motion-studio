@@ -9,11 +9,9 @@ import { InterfazMundoCromado } from './interfaz/InterfazMundoCromado';
 const lienzo = document.querySelector<HTMLCanvasElement>('#escena');
 if (!lienzo) throw new Error('No se encontró el lienzo principal.');
 
-const escena = new EscenaVisual(lienzo);
-const simulador = new SimuladorEsferas(1500, 0.7);
-escena.escena.add(simulador.malla);
+const simulador = new SimuladorEsferas(10, 0.7);
 const interfaz = new InterfazMundoCromado(
-  { cantidadEsferas: 1500, intensidadMovimiento: 0.7, intensidadInteraccion: 1, radioInfluencia: 0.19, modoInteraccion: 'repulsion' },
+  { cantidadEsferas: 10, intensidadMovimiento: 0.7, intensidadInteraccion: 1, radioInfluencia: 0.19, modoInteraccion: 'repulsion' },
   (configuracion) => {
     simulador.establecerCantidad(configuracion.cantidadEsferas);
     simulador.establecerIntensidad(configuracion.intensidadMovimiento);
@@ -21,19 +19,18 @@ const interfaz = new InterfazMundoCromado(
   },
   () => void alternarCamara(),
 );
-escena.vincularVideo(interfaz.video);
+const escena = new EscenaVisual(lienzo, interfaz.video);
+escena.escena.add(simulador.malla);
 
 const camara = new ControladorCamara(interfaz.video, (mensaje) => interfaz.establecerEstado(mensaje));
 const seguimiento = new SeguimientoManos(
   interfaz.video,
   (manos) => {
     simulador.establecerManos(manos);
-    escena.establecerManos(manos);
     interfaz.establecerCantidadManos(manos.length);
   },
   (puntos) => {
     simulador.establecerCuerpo(puntos);
-    escena.establecerCuerpo(puntos);
   },
   (mensaje) => interfaz.establecerEstado(mensaje),
 );
@@ -69,7 +66,7 @@ function animar(): void {
   const dimensiones = escena.obtenerDimensionesMundo();
   simulador.establecerDimensionesMundo(dimensiones.ancho, dimensiones.alto);
   simulador.actualizar(delta, reloj.elapsedTime);
-  escena.visualizar(reloj.elapsedTime);
+  escena.visualizar();
 }
 
 const alRedimensionar = (): void => escena.redimensionar();
@@ -80,7 +77,7 @@ window.addEventListener('beforeunload', () => {
   animacionActiva = false;
   window.removeEventListener('resize', alRedimensionar);
   seguimiento.detener();
-  camara.detener();
+  camara.liberar();
   interfaz.liberar();
   escena.escena.remove(simulador.malla);
   simulador.liberar();
